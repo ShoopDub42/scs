@@ -1,8 +1,8 @@
 """SCS app: sprites. Auto load, in canvas lab, no DOM panel.
 
 The example sheet loads automatically on start. No button press is
-needed. The sheet is apps/assets/spritesheet-example.png, a 4 by 4
-Piskel sheet. Row 0 down, row 1 up, row 2 left, row 3 right.
+needed. The sheet is apps/assets/charizard-spritesheet.png, a 3 by 4
+sheet. Row 0 up, row 1 right, row 2 down, row 3 left.
 
 Lab, like Fourier Ear Lab: one button in the top bar opens an overlay
 inside the app bounds. The overlay is drawn with the 2D CMU Graphics
@@ -17,7 +17,7 @@ Control rules:
 - Move with WASD or arrow keys, or by clicking the ground. Clicking
   sets a move target. It does not change the animation.
 - Space plays or pauses. X steps one frame. H help. P sheet strip.
-  R resets the player. Esc closes the lab. 1, 2, 3 switch lab tabs
+  R resets the player. O or 0 shadow on/off. Esc closes the lab. 1, 2, 3 switch lab tabs
   when the lab is open.
 
 Lab editing:
@@ -37,28 +37,28 @@ DOCUMENT = WINDOW.document
 
 APP_WIDTH = 1050
 APP_HEIGHT = 700
-EXAMPLE_URL = "apps/assets/character-anims.png"
+EXAMPLE_URL = "apps/assets/charizard-spritesheet.png"
 # Single canonical URL. Relative, same-origin, no crossOrigin.
 # The app is exec'd text, it has no file base, so this resolves
 # against the page URL. Sandbox and ?app= are the same page
 # origin, so there is no second URL to try.
 
 EXAMPLE_GRID = {
-    "cols": "4", "rows": "4", "frameMode": "auto",
+    "cols": "3", "rows": "4", "frameMode": "auto",
     "frameW": "", "frameH": "", "margin": "0", "spacing": "0",
     "originX": "0", "originY": "0", "transparentMode": "none",
-    "transparentHex": "#ffffff", "tolerance": "0", "scale": "0.5",
+    "transparentHex": "#ffffff", "tolerance": "0", "scale": "3.0",
     "idleAnimation": "",
 }
 
 EXAMPLE_ANIMS = [
-    {"name": "walk_down", "frames": "0-3", "fps": "8",
+    {"name": "walk_down", "frames": "6-8", "fps": "12",
      "loop": True, "pingpong": False},
-    {"name": "walk_up", "frames": "4-7", "fps": "8",
+    {"name": "walk_up", "frames": "0-2", "fps": "12",
      "loop": True, "pingpong": False},
-    {"name": "walk_left", "frames": "8-11", "fps": "8",
+    {"name": "walk_left", "frames": "9-11", "fps": "12",
      "loop": True, "pingpong": False},
-    {"name": "walk_right", "frames": "12-15", "fps": "8",
+    {"name": "walk_right", "frames": "3-5", "fps": "12",
      "loop": True, "pingpong": False},
 ]
 
@@ -66,7 +66,7 @@ WORLD_WIDTH = 2100
 WORLD_HEIGHT = 1400
 TILE = 70
 PLAYER_SPEED = 4
-DEFAULT_SCALE = 4
+DEFAULT_SCALE = 3
 
 LAB_X = 40
 LAB_Y = 56
@@ -472,10 +472,10 @@ async def _load_example(app, reset_lab=True):
             transparent_tolerance=values["tolerance"],
             transparent_mode=values["transparent_mode"],
             frame_mode=values["frame_mode"],
-            name="spritesheet-example",
+            name="charizard",
             source_url=example_url,
             source_kind="example",
-            source_file_name="spritesheet-example.png",
+            source_file_name="charizard-spritesheet.png",
         )
     except Exception as exc:
         app.labErrors = [str(exc) + " Tried: " + example_url]
@@ -545,7 +545,7 @@ async def _apply_lab(app):
                 name="lab-sheet",
                 source_url=EXAMPLE_URL,
                 source_kind="lab",
-                source_file_name="spritesheet-example.png",
+                source_file_name="charizard-spritesheet.png",
             )
     except Exception as exc:
         app.labErrors = [str(exc)]
@@ -774,7 +774,7 @@ def _draw_hud(app):
     _draw_box(0, 644, APP_WIDTH, 56, rgb(10, 12, 16))
     _draw_label_left(
         "1-9 pick animation. WASD or arrows move. Click ground to walk there. "
-        "Space play or pause. X step.",
+        "Space play or pause. X step. O or 0 shadow on/off.",
         16, 672, size=13)
 
 
@@ -788,6 +788,7 @@ def _draw_help(app):
         "Move with WASD, arrows, or by clicking the ground.",
         "Movement never changes the animation.",
         "Space plays or pauses. X steps one frame.",
+        "O or 0 turns the shadow on or off.",
         "Press SPRITESHEETS LAB to edit the sheet.",
     ]
     y = 262
@@ -988,6 +989,16 @@ def _handle_lab_key(app, key):
             app.lastPreviewFrame = app.sprite.current_frame_index
 
 
+def set_shadow(app, show):
+    app.showShadow = bool(show)
+
+
+def _draw_shadow(app, feet_x, feet_y, sprite_w):
+    if not getattr(app, "showShadow", True):
+        return
+    drawOval(feet_x, feet_y + 4, sprite_w * 0.7, sprite_w * 0.25, fill="black", opacity=25)
+
+
 def onAppStart(app):
     def _debug(msg):
         try:
@@ -1024,6 +1035,7 @@ def onAppStart(app):
     app.focusedField = None
     app.showHelp = False
     app.showSheet = False
+    app.showShadow = True
     app.lastPreviewFrame = -1
     _copy_example_lab(app)
     file_input = DOCUMENT.createElement("input")
@@ -1083,6 +1095,9 @@ def onKeyPress(app, key):
         app.showHelp = not app.showHelp
     elif key == "p":
         app.showSheet = not app.showSheet
+    elif key in ("o", "O", "0"):
+        set_shadow(app, not getattr(app, "showShadow", True))
+        app.labStatus = "Shadow on." if app.showShadow else "Shadow off. Use set_shadow(app, True) to show it."
     elif key == "r":
         app.playerX = WORLD_WIDTH // 2
         app.playerY = WORLD_HEIGHT // 2
@@ -1274,8 +1289,7 @@ def redrawAll(app):
     screen_y = app.playerY - app.cameraY
     display_w = app.sheet.frame_width * app.scale
     display_h = app.sheet.frame_height * app.scale
-    drawCircle(screen_x, screen_y + display_h // 2 - 6, 30,
-               fill="black", opacity=25)
+    _draw_shadow(app, screen_x, screen_y + display_h // 2 - 18, display_w)
     spritesheet_ext.draw_sprite(app.sprite, screen_x, screen_y, display_w, display_h)
     if app.showSheet and not app.showLab:
         _draw_sheet_preview(app)
